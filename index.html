@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CODEXVERSE — Sheikh Coedex Tech</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --cyan:#00f5ff;--purple:#b347ff;--green:#00ff88;--red:#ff4466;--orange:#ff8800;
+  --bg:#010208;--bg2:#020510;--glass:rgba(0,245,255,0.04);
+  --border:rgba(0,245,255,0.12);--text:#c8f0ff;--dim:rgba(200,240,255,0.4);
+}
+html{scroll-behavior:smooth}
+body{width:100%;background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;overflow-x:hidden;cursor:none}
+
+/* CUSTOM CURSOR */
+#cursor{position:fixed;width:12px;height:12px;border:1px solid var(--cyan);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform .1s;mix-blend-mode:difference}
+#cursor-trail{position:fixed;width:32px;height:32px;border:1px solid rgba(0,245,255,.25);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all .12s ease}
+body:hover #cursor{opacity:1}
+
+/* CANVAS */
+#three-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0}
+
+/* INTRO OVERLAY */
+#intro{position:fixed;top:0;left:0;width:100%;height:100%;z-index:500;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.intro-scanline{position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);animation:scandown 2s linear infinite;opacity:.6;pointer-events:none}
+@keyframes scandown{0%{top:-3px}100%{top:100%}}
+.intro-noise{position:absolute;top:0;left:0;width:100%;height:100%;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");pointer-events:none}
+#boot-text{font-family:'Share Tech Mono',monospace;font-size:clamp(11px,1.5vw,15px);color:var(--green);letter-spacing:2px;line-height:2.2;text-align:left;max-width:700px;padding:0 24px;opacity:0}
+.boot-line{display:block;overflow:hidden;white-space:nowrap}
+#reveal-screen{position:absolute;top:0;left:0;width:100%;height:100%;background:#000;z-index:10;opacity:0;pointer-events:none}
+#skip-btn{position:absolute;bottom:32px;right:32px;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:3px;color:rgba(0,245,255,.5);cursor:pointer;border:1px solid rgba(0,245,255,.2);padding:8px 20px;background:transparent;transition:all .3s;z-index:20}
+#skip-btn:hover{color:var(--cyan);border-color:var(--cyan);box-shadow:0 0 20px rgba(0,245,255,.2)}
+#intro-title{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;z-index:15;opacity:0;pointer-events:none}
+.it-line1{font-family:'Orbitron',monospace;font-size:clamp(22px,4vw,56px);font-weight:900;color:var(--cyan);letter-spacing:6px;text-shadow:0 0 40px var(--cyan),0 0 80px rgba(0,245,255,.5);display:block}
+.it-line2{font-family:'Orbitron',monospace;font-size:clamp(12px,2vw,24px);font-weight:400;color:var(--purple);letter-spacing:8px;text-shadow:0 0 30px var(--purple);display:block;margin-top:10px}
+.it-aka{font-family:'Share Tech Mono',monospace;font-size:clamp(10px,1.2vw,14px);color:var(--green);letter-spacing:4px;display:block;margin-top:16px;opacity:.8}
+.glitch-text{position:relative}
+.glitch-text::before,.glitch-text::after{content:attr(data-text);position:absolute;top:0;left:0;width:100%;height:100%}
+.glitch-text::before{color:var(--red);clip:rect(0,900px,0,0);animation:glitch1 2s infinite linear}
+.glitch-text::after{color:var(--cyan);clip:rect(0,900px,0,0);animation:glitch2 2s infinite linear}
+@keyframes glitch1{0%{clip:rect(42px,9999px,44px,0);transform:skew(.3deg)}5%{clip:rect(12px,9999px,59px,0);transform:skew(.2deg)}10%{clip:rect(68px,9999px,71px,0);transform:skew(.5deg)}25%{clip:rect(0,0,0,0)}100%{clip:rect(0,0,0,0)}}
+@keyframes glitch2{0%{clip:rect(25px,9999px,27px,0);transform:skew(-.3deg)}7%{clip:rect(54px,9999px,57px,0);transform:skew(-.4deg)}15%{clip:rect(8px,9999px,15px,0);transform:skew(-.2deg)}30%{clip:rect(0,0,0,0)}100%{clip:rect(0,0,0,0)}}
+
+/* ENTER TRANSITION */
+#enter-overlay{position:fixed;top:0;left:0;width:100%;height:100%;z-index:490;background:var(--bg);opacity:0;pointer-events:none;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+.enter-ring{width:120px;height:120px;border:2px solid rgba(0,245,255,.3);border-top-color:var(--cyan);border-radius:50%;animation:spin 1s linear infinite}
+.enter-ring2{width:80px;height:80px;border:1px solid rgba(179,71,255,.3);border-bottom-color:var(--purple);border-radius:50%;animation:spin 1.5s linear infinite reverse;position:absolute}
+@keyframes spin{to{transform:rotate(360deg)}}
+.enter-text{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--cyan);letter-spacing:3px;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+
+/* MAIN SITE */
+#main-site{position:relative;z-index:1;opacity:0;pointer-events:none}
+#main-site.active{opacity:1;pointer-events:all}
+
+/* NAV */
+#nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;background:rgba(1,2,8,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.nav-logo{font-family:'Orbitron',monospace;font-size:15px;color:var(--cyan);letter-spacing:4px;text-shadow:0 0 20px var(--cyan);cursor:pointer}
+.nav-logo span{color:var(--purple)}
+.nav-links{display:flex;gap:6px}
+.nav-link{font-size:10px;letter-spacing:2px;color:rgba(200,240,255,.5);cursor:pointer;text-decoration:none;font-family:'Share Tech Mono',monospace;padding:6px 12px;border:1px solid transparent;transition:all .3s;background:transparent}
+.nav-link:hover,.nav-link.active{color:var(--cyan);border-color:rgba(0,245,255,.2);background:rgba(0,245,255,.04);text-shadow:0 0 10px rgba(0,245,255,.5)}
+.nav-right{display:flex;align-items:center;gap:14px}
+.nav-clock{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--green);opacity:.7}
+.nav-status{display:flex;align-items:center;gap:6px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--green)}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink-dot 1.5s ease-in-out infinite}
+@keyframes blink-dot{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* SYS STATS PANEL */
+#sys-panel{position:fixed;left:16px;bottom:140px;z-index:99;opacity:.75}
+.sys-header{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--purple);letter-spacing:3px;margin-bottom:8px}
+.sys-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.sys-label{font-family:'Share Tech Mono',monospace;font-size:9px;color:rgba(0,245,255,.5);width:28px}
+.sys-bar{width:72px;height:3px;background:rgba(0,245,255,.08);border-radius:2px;overflow:hidden}
+.sys-fill{height:100%;border-radius:2px;transition:width 1.5s ease}
+.sys-fill.cpu{background:var(--cyan)}
+.sys-fill.ram{background:var(--purple)}
+.sys-fill.net{background:var(--green)}
+.sys-val{font-family:'Share Tech Mono',monospace;font-size:9px;color:rgba(0,245,255,.6);width:26px}
+
+/* CONTROLS */
+#controls{position:fixed;right:16px;top:70px;z-index:100;display:flex;flex-direction:column;gap:8px}
+.ctrl-btn{width:38px;height:38px;background:rgba(1,2,8,.8);border:1px solid var(--border);color:var(--dim);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all .3s;backdrop-filter:blur(4px)}
+.ctrl-btn:hover,.ctrl-btn.on{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 14px rgba(0,245,255,.25);background:rgba(0,245,255,.06)}
+
+/* SECTIONS */
+.section{position:relative;z-index:10;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:90px 24px 60px;overflow:hidden}
+.section-bg-grid{position:absolute;inset:0;opacity:.04;background-image:linear-gradient(var(--cyan) 1px,transparent 1px),linear-gradient(90deg,var(--cyan) 1px,transparent 1px);background-size:44px 44px;pointer-events:none}
+.sec-title{font-family:'Orbitron',monospace;font-size:clamp(18px,3vw,34px);letter-spacing:5px;color:var(--cyan);text-align:center;margin-bottom:48px;text-shadow:0 0 24px rgba(0,245,255,.4);position:relative}
+.sec-title::before{content:'[';color:var(--purple);margin-right:12px}
+.sec-title::after{content:']';color:var(--purple);margin-left:12px}
+.sec-title .sub{display:block;font-family:'Share Tech Mono',monospace;font-size:11px;color:rgba(200,240,255,.3);letter-spacing:4px;margin-top:6px;font-weight:400}
+
+/* GLASS CARD */
+.glass{background:rgba(0,245,255,.03);backdrop-filter:blur(8px);border:1px solid var(--border)}
+
+/* HERO */
+#hero{text-align:center;min-height:100vh}
+.hero-eyebrow{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:5px;color:var(--green);margin-bottom:20px;opacity:.7}
+.hero-name{font-family:'Orbitron',monospace;font-size:clamp(28px,6vw,74px);font-weight:900;color:var(--cyan);letter-spacing:4px;text-shadow:0 0 50px var(--cyan),0 0 100px rgba(0,245,255,.3);line-height:1.1}
+.hero-alias{font-family:'Orbitron',monospace;font-size:clamp(14px,3vw,30px);font-weight:400;color:var(--purple);letter-spacing:8px;text-shadow:0 0 30px var(--purple);margin-top:8px}
+.hero-tagline{font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--dim);letter-spacing:2px;max-width:520px;margin:24px auto;line-height:1.9}
+.hero-tagline span{color:var(--cyan)}
+.hero-cta{display:inline-flex;align-items:center;gap:12px;padding:15px 40px;border:1px solid var(--cyan);color:var(--cyan);font-family:'Orbitron',monospace;font-size:11px;letter-spacing:4px;cursor:pointer;background:rgba(0,245,255,.04);transition:all .4s;text-decoration:none;position:relative;overflow:hidden;margin-top:8px}
+.hero-cta::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(0,245,255,.12),transparent);transition:left .5s}
+.hero-cta:hover::before{left:100%}
+.hero-cta:hover{box-shadow:0 0 40px rgba(0,245,255,.35);transform:translateY(-2px);background:rgba(0,245,255,.08)}
+.hero-scroll{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);text-align:center;opacity:.4;animation:float 2.5s ease-in-out infinite}
+.hero-scroll span{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:4px;color:var(--cyan);display:block;margin-bottom:6px}
+@keyframes float{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-8px)}}
+.chevron{width:18px;height:18px;border-right:1px solid var(--cyan);border-bottom:1px solid var(--cyan);transform:rotate(45deg);margin:0 auto}
+
+/* ABOUT */
+#about{background:linear-gradient(180deg,transparent,rgba(0,245,255,.02),transparent)}
+.terminal-window{width:100%;max-width:740px;border:1px solid rgba(0,255,136,.25);background:rgba(0,8,4,.92);overflow:hidden}
+.tw-header{display:flex;align-items:center;gap:8px;padding:10px 18px;background:rgba(0,255,136,.06);border-bottom:1px solid rgba(0,255,136,.15)}
+.tw-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.tw-path{font-family:'Share Tech Mono',monospace;font-size:11px;color:rgba(0,255,136,.45);margin-left:8px}
+.tw-body{padding:24px;min-height:260px;font-family:'Share Tech Mono',monospace;font-size:13px;line-height:2}
+.tw-line{display:block}
+.tw-prompt{color:var(--cyan)}
+.tw-out{color:var(--green)}
+.tw-info{color:var(--purple)}
+.tw-hi{color:var(--orange)}
+.tw-cursor{animation:cursor-blink .7s infinite;color:var(--green)}
+@keyframes cursor-blink{0%,100%{opacity:1}50%{opacity:0}}
+.about-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:32px;width:100%;max-width:740px}
+.stat-card{padding:22px 16px;text-align:center;border:1px solid var(--border);background:rgba(0,245,255,.02);transition:all .3s}
+.stat-card:hover{border-color:rgba(0,245,255,.3);background:rgba(0,245,255,.05);transform:translateY(-3px)}
+.stat-num{font-family:'Orbitron',monospace;font-size:32px;font-weight:900;color:var(--cyan);line-height:1}
+.stat-label{font-family:'Share Tech Mono',monospace;font-size:9px;color:rgba(200,240,255,.35);letter-spacing:3px;margin-top:6px}
+
+/* SKILLS */
+#skills{background:var(--bg2)}
+.skills-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:22px;width:100%;max-width:960px}
+.skill-card{padding:28px 22px;cursor:pointer;transition:all .35s;border:1px solid rgba(0,245,255,.08);background:rgba(0,245,255,.02);position:relative;overflow:hidden;text-align:center}
+.skill-card::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(0,245,255,.06),transparent);transition:left .6s}
+.skill-card:hover::before{left:100%}
+.skill-card:hover{border-color:rgba(0,245,255,.4);box-shadow:0 0 36px rgba(0,245,255,.18),inset 0 0 36px rgba(0,245,255,.03);transform:translateY(-5px) scale(1.02)}
+.skill-card.active{border-color:var(--purple);box-shadow:0 0 40px rgba(179,71,255,.25),inset 0 0 40px rgba(179,71,255,.04)}
+.skill-icon-wrap{width:64px;height:64px;border:1px solid rgba(0,245,255,.15);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:26px;transition:all .3s;background:rgba(0,245,255,.04)}
+.skill-card:hover .skill-icon-wrap{border-color:var(--cyan);box-shadow:0 0 24px rgba(0,245,255,.3);background:rgba(0,245,255,.08)}
+.skill-name{font-family:'Orbitron',monospace;font-size:12px;letter-spacing:2px;color:var(--cyan);margin-bottom:6px}
+.skill-sub{font-size:11px;color:rgba(200,240,255,.35);font-family:'Share Tech Mono',monospace;margin-bottom:14px}
+.skill-bar-wrap{height:3px;background:rgba(0,245,255,.08);border-radius:2px;overflow:hidden}
+.skill-bar-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--purple));border-radius:2px;width:0;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+.skill-pct{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--green);margin-top:6px;letter-spacing:1px}
+
+/* SKILL DETAIL PANEL */
+.panel-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:400;backdrop-filter:blur(4px)}
+.panel-overlay.open{display:block}
+.detail-panel{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:401;width:90%;max-width:520px;background:rgba(1,2,8,.97);border:1px solid var(--cyan);padding:36px;box-shadow:0 0 80px rgba(0,245,255,.25)}
+.detail-panel.open{display:block}
+.dp-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.dp-tag{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--purple);letter-spacing:3px}
+.dp-title{font-family:'Orbitron',monospace;font-size:22px;color:var(--cyan);margin-bottom:16px}
+.dp-content{font-family:'Share Tech Mono',monospace;font-size:12px;color:rgba(200,240,255,.55);line-height:2;white-space:pre-wrap}
+.close-x{background:none;border:1px solid rgba(255,68,102,.35);color:var(--red);font-family:'Share Tech Mono',monospace;font-size:10px;padding:5px 12px;cursor:pointer;letter-spacing:2px;transition:all .3s}
+.close-x:hover{background:rgba(255,68,102,.1);border-color:var(--red)}
+
+/* PROJECTS */
+#projects{background:var(--bg)}
+.proj-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:26px;width:100%;max-width:1040px}
+.proj-card{padding:30px 24px;cursor:pointer;transition:all .4s;border:1px solid rgba(179,71,255,.12);background:rgba(179,71,255,.02);position:relative;overflow:hidden}
+.proj-card::after{content:'';position:absolute;bottom:0;left:0;width:0;height:2px;background:linear-gradient(90deg,var(--purple),var(--cyan));transition:width .5s ease}
+.proj-card:hover::after{width:100%}
+.proj-card:hover{border-color:rgba(179,71,255,.4);box-shadow:0 12px 48px rgba(179,71,255,.18);transform:translateY(-8px)}
+.proj-id{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--purple);letter-spacing:4px;margin-bottom:14px}
+.proj-name{font-family:'Orbitron',monospace;font-size:15px;color:var(--cyan);letter-spacing:2px;margin-bottom:12px}
+.proj-desc{font-size:13px;color:rgba(200,240,255,.45);line-height:1.8;margin-bottom:18px;font-family:'Share Tech Mono',monospace}
+.proj-tags{display:flex;flex-wrap:wrap;gap:6px}
+.ptag{padding:3px 10px;border:1px solid rgba(0,245,255,.18);font-size:9px;font-family:'Share Tech Mono',monospace;color:var(--cyan);letter-spacing:1px}
+.proj-arrow{position:absolute;top:24px;right:24px;color:rgba(0,245,255,.2);font-size:18px;transition:all .3s}
+.proj-card:hover .proj-arrow{color:var(--cyan);transform:translate(4px,-4px)}
+
+/* PROJECT MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:400;backdrop-filter:blur(6px)}
+.modal-overlay.open{display:block}
+.project-modal{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:401;width:90%;max-width:620px;background:rgba(1,2,8,.98);border:1px solid var(--purple);padding:40px;box-shadow:0 0 100px rgba(179,71,255,.35),0 0 200px rgba(179,71,255,.1);max-height:85vh;overflow-y:auto}
+.project-modal.open{display:block}
+.pm-tag{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--purple);letter-spacing:4px;margin-bottom:10px}
+.pm-title{font-family:'Orbitron',monospace;font-size:24px;color:var(--cyan);margin-bottom:4px}
+.pm-divider{height:1px;background:linear-gradient(90deg,var(--purple),transparent);margin:20px 0}
+.pm-section{margin-bottom:20px}
+.pm-label{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--purple);letter-spacing:3px;margin-bottom:8px}
+.pm-text{font-family:'Share Tech Mono',monospace;font-size:12px;color:rgba(200,240,255,.55);line-height:1.9}
+.pm-stack{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pm-tech{padding:4px 12px;border:1px solid rgba(0,245,255,.2);font-size:10px;font-family:'Share Tech Mono',monospace;color:var(--cyan);letter-spacing:1px}
+.pm-links{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+.pm-link{padding:10px 22px;border:1px solid var(--cyan);color:var(--cyan);font-family:'Orbitron',monospace;font-size:9px;letter-spacing:3px;cursor:pointer;text-decoration:none;transition:all .3s}
+.pm-link:hover{background:rgba(0,245,255,.08);box-shadow:0 0 20px rgba(0,245,255,.2)}
+.pm-link.sec{border-color:var(--purple);color:var(--purple)}
+.pm-link.sec:hover{background:rgba(179,71,255,.08)}
+
+/* TERMINAL */
+#terminal-section{background:linear-gradient(180deg,var(--bg2),var(--bg));padding:80px 24px;min-height:auto}
+.term-full{width:100%;max-width:820px;border:1px solid rgba(0,255,136,.2);background:rgba(0,5,2,.95);margin:0 auto;overflow:hidden}
+.term-header{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:rgba(0,255,136,.05);border-bottom:1px solid rgba(0,255,136,.12)}
+.th-left{display:flex;align-items:center;gap:8px}
+.th-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.th-title{font-family:'Share Tech Mono',monospace;font-size:11px;color:rgba(0,255,136,.5);margin-left:8px}
+.th-hint{font-family:'Share Tech Mono',monospace;font-size:10px;color:rgba(0,255,136,.3)}
+.term-body{padding:18px 20px;height:320px;overflow-y:auto;font-family:'Share Tech Mono',monospace;font-size:13px;line-height:1.9;scroll-behavior:smooth}
+.term-body::-webkit-scrollbar{width:3px}
+.term-body::-webkit-scrollbar-thumb{background:rgba(0,255,136,.3)}
+.tb-line{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:2px}
+.tb-prompt{color:var(--cyan);flex-shrink:0}
+.tb-cmd{color:var(--green)}
+.tb-out{color:rgba(0,255,136,.75);margin-left:0}
+.tb-err{color:var(--red)}
+.tb-info{color:var(--purple)}
+.tb-hi{color:var(--cyan)}
+.term-input-row{display:flex;align-items:center;padding:12px 20px;border-top:1px solid rgba(0,255,136,.12)}
+.ti-prompt{color:var(--cyan);font-family:'Share Tech Mono',monospace;font-size:13px;margin-right:10px;white-space:nowrap;flex-shrink:0}
+.term-input{flex:1;background:transparent;border:none;outline:none;color:var(--green);font-family:'Share Tech Mono',monospace;font-size:13px;caret-color:var(--green)}
+.term-input::placeholder{color:rgba(0,255,136,.2)}
+
+/* CONTACT */
+#contact{background:var(--bg)}
+.contact-wrap{display:grid;grid-template-columns:1fr 1fr;gap:44px;width:100%;max-width:960px}
+@media(max-width:700px){.contact-wrap{grid-template-columns:1fr}}
+.form-section{display:flex;flex-direction:column;gap:18px}
+.form-sec-label{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--purple);letter-spacing:4px;margin-bottom:4px}
+.form-group{display:flex;flex-direction:column;gap:7px}
+.field-label{font-family:'Share Tech Mono',monospace;font-size:9px;color:rgba(0,245,255,.5);letter-spacing:3px}
+.field-input,.field-textarea{background:rgba(0,245,255,.02);border:1px solid rgba(0,245,255,.1);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:14px;padding:12px 16px;outline:none;transition:all .35s;width:100%;border-radius:0}
+.field-input:focus,.field-textarea:focus{border-color:var(--cyan);box-shadow:0 0 24px rgba(0,245,255,.12),inset 0 0 24px rgba(0,245,255,.02)}
+.field-textarea{height:130px;resize:none}
+.send-btn{padding:14px 28px;background:rgba(0,245,255,.06);border:1px solid var(--cyan);color:var(--cyan);font-family:'Orbitron',monospace;font-size:10px;letter-spacing:4px;cursor:pointer;transition:all .35s;text-transform:uppercase;width:100%}
+.send-btn:hover{background:rgba(0,245,255,.12);box-shadow:0 0 40px rgba(0,245,255,.3)}
+.form-status{font-family:'Share Tech Mono',monospace;font-size:11px;min-height:18px;letter-spacing:1px}
+.contact-info-section{display:flex;flex-direction:column;gap:16px}
+.ci-item{padding:18px 20px;border:1px solid rgba(0,245,255,.08);background:rgba(0,245,255,.02);transition:all .35s;cursor:default}
+.ci-item:hover{border-color:rgba(0,245,255,.25);background:rgba(0,245,255,.04);transform:translateX(4px)}
+.ci-label{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--purple);letter-spacing:4px;margin-bottom:5px}
+.ci-val{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--cyan);word-break:break-all}
+.ci-btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ci-btn{padding:6px 14px;font-size:9px;font-family:'Share Tech Mono',monospace;letter-spacing:2px;cursor:pointer;text-decoration:none;transition:all .3s;border:1px solid;display:inline-block}
+.ci-btn.call{border-color:var(--green);color:var(--green)}
+.ci-btn.call:hover{background:rgba(0,255,136,.08)}
+.ci-btn.mail{border-color:var(--cyan);color:var(--cyan)}
+.ci-btn.mail:hover{background:rgba(0,245,255,.08)}
+.ci-btn.ig{border-color:var(--purple);color:var(--purple)}
+.ci-btn.ig:hover{background:rgba(179,71,255,.08)}
+
+/* FOOTER */
+footer{position:relative;z-index:10;text-align:center;padding:44px 24px;border-top:1px solid var(--border)}
+.footer-logo{font-family:'Orbitron',monospace;font-size:22px;color:var(--cyan);letter-spacing:5px;text-shadow:0 0 24px var(--cyan);margin-bottom:8px}
+.footer-tagline{font-family:'Share Tech Mono',monospace;font-size:10px;color:rgba(200,240,255,.25);letter-spacing:3px;margin-bottom:20px}
+.footer-links{display:flex;justify-content:center;gap:20px;flex-wrap:wrap}
+.footer-link{font-family:'Share Tech Mono',monospace;font-size:10px;color:rgba(200,240,255,.35);cursor:pointer;letter-spacing:2px;transition:color .3s}
+.footer-link:hover{color:var(--cyan)}
+.footer-copy{margin-top:20px;font-family:'Share Tech Mono',monospace;font-size:9px;color:rgba(200,240,255,.15);letter-spacing:2px}
+
+/* WHATSAPP */
+#wa-float{position:fixed;bottom:100px;right:22px;z-index:300;width:56px;height:56px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;transition:all .3s;box-shadow:0 0 0 0 rgba(37,211,102,.5);animation:wapulse 2s ease-out infinite}
+#wa-float:hover{transform:scale(1.12);box-shadow:0 0 36px rgba(37,211,102,.6)}
+@keyframes wapulse{0%{box-shadow:0 0 0 0 rgba(37,211,102,.4)}70%{box-shadow:0 0 0 14px rgba(37,211,102,0)}100%{box-shadow:0 0 0 0 rgba(37,211,102,0)}}
+#wa-float svg{width:28px;height:28px;fill:#fff}
+.wa-tooltip{position:absolute;right:68px;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.85);border:1px solid rgba(37,211,102,.3);color:#fff;font-family:'Share Tech Mono',monospace;font-size:10px;padding:6px 12px;white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none;letter-spacing:1px}
+#wa-float:hover .wa-tooltip{opacity:1}
+
+/* AI CHAT */
+#chat-fab{position:fixed;bottom:30px;right:22px;z-index:300;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--purple));border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 24px rgba(0,245,255,.35);transition:all .3s}
+#chat-fab:hover{transform:scale(1.1);box-shadow:0 0 44px rgba(0,245,255,.55)}
+#chat-fab svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#chat-win{display:none;position:fixed;bottom:100px;right:22px;z-index:300;width:330px;max-width:calc(100vw - 44px);background:rgba(1,2,8,.98);border:1px solid var(--cyan);box-shadow:0 0 60px rgba(0,245,255,.2);flex-direction:column;max-height:500px}
+#chat-win.open{display:flex}
+.cw-header{padding:14px 18px;background:rgba(0,245,255,.05);border-bottom:1px solid rgba(0,245,255,.12);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.cw-info{display:flex;align-items:center;gap:10px}
+.cw-avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--purple));display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:12px;font-weight:700;color:#fff}
+.cw-name{font-family:'Orbitron',monospace;font-size:11px;color:var(--cyan);letter-spacing:2px}
+.cw-status{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--green);letter-spacing:1px}
+.cw-close{background:none;border:none;color:rgba(200,240,255,.3);cursor:pointer;font-size:18px;line-height:1;transition:color .3s;padding:0}
+.cw-close:hover{color:var(--red)}
+.cw-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;min-height:260px}
+.cw-msgs::-webkit-scrollbar{width:2px}
+.cw-msgs::-webkit-scrollbar-thumb{background:rgba(0,245,255,.2)}
+.chat-bubble-msg{padding:10px 14px;max-width:86%;font-family:'Share Tech Mono',monospace;font-size:11px;line-height:1.7}
+.chat-bubble-msg.bot{background:rgba(0,245,255,.05);border:1px solid rgba(0,245,255,.12);color:var(--cyan);border-radius:0 6px 6px 6px;align-self:flex-start}
+.chat-bubble-msg.user{background:rgba(179,71,255,.08);border:1px solid rgba(179,71,255,.18);color:var(--purple);border-radius:6px 0 6px 6px;align-self:flex-end}
+.typing-indicator{display:flex;gap:4px;padding:10px 14px;background:rgba(0,245,255,.04);border:1px solid rgba(0,245,255,.1);align-self:flex-start;width:fit-content}
+.typing-dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);animation:typing-anim 1.4s infinite}
+.typing-dot:nth-child(2){animation-delay:.2s}
+.typing-dot:nth-child(3){animation-delay:.4s}
+@keyframes typing-anim{0%,60%,100%{opacity:.3;transform:scale(1)}30%{opacity:1;transform:scale(1.2)}}
+.cw-input-row{display:flex;border-top:1px solid rgba(0,245,255,.1);flex-shrink:0}
+.cw-input{flex:1;background:transparent;border:none;outline:none;color:var(--green);font-family:'Share Tech Mono',monospace;font-size:12px;padding:12px 16px;caret-color:var(--green)}
+.cw-input::placeholder{color:rgba(0,255,136,.2)}
+.cw-send{background:rgba(0,245,255,.06);border:none;border-left:1px solid rgba(0,245,255,.1);color:var(--cyan);padding:0 16px;font-family:'Share Tech Mono',monospace;font-size:11px;cursor:pointer;letter-spacing:1px;transition:background .3s;flex-shrink:0}
+.cw-send:hover{background:rgba(0,245,255,.14)}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(0,245,255,.2)}
+
+/* FADE ANIM */
+.reveal{opacity:0;transform:translateY(28px);transition:all .9s cubic-bezier(.4,0,.2,1)}
+.reveal.visible{opacity:1;transform:translateY(0)}
+
+/* HOLOGRAM FLICKER */
+@keyframes hologram{0%,100%{opacity:1}92%{opacity:1}93%{opacity:.8}94%{opacity:1}97%{opacity:.9}98%{opacity:1}}
+
+@media(max-width:720px){
+  .nav-links{display:none}
+  #sys-panel{display:none}
+  .about-stats{grid-template-columns:repeat(2,1fr)}
+  .contact-wrap{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-trail"></div>
+
+<!-- THREE.JS CANVAS -->
+<canvas id="three-canvas"></canvas>
+
+<!-- CINEMATIC INTRO -->
+<div id="intro">
+  <div class="intro-noise"></div>
+  <div class="intro-scanline"></div>
+  <div id="boot-text">
+    <span class="boot-line" id="bl-0"></span>
+    <span class="boot-line" id="bl-1"></span>
+    <span class="boot-line" id="bl-2"></span>
+    <span class="boot-line" id="bl-3"></span>
+    <span class="boot-line" id="bl-4"></span>
+    <span class="boot-line" id="bl-5"></span>
+    <span class="boot-line" id="bl-6"></span>
+    <span class="boot-line" id="bl-7"></span>
+    <span class="boot-line" id="bl-8"></span>
+  </div>
+  <div id="intro-title">
+    <span class="it-aka">// SYSTEM AUTHENTICATED</span>
+    <span class="it-line1 glitch-text" data-text="IDDRISS MOHAMMED SANI" style="margin-top:16px">IDDRISS MOHAMMED SANI</span>
+    <span class="it-line2">SHEIKH COEDEX TECH</span>
+    <span class="it-aka" style="margin-top:20px;color:var(--green)">▸ Developer · Cybersecurity · AI Pioneer</span>
+  </div>
+  <button id="skip-btn" onclick="skipIntro()">[ SKIP INTRO ]</button>
+  <div id="reveal-screen"></div>
+</div>
+
+<!-- ENTER TRANSITION -->
+<div id="enter-overlay">
+  <div style="position:relative;display:flex;align-items:center;justify-content:center">
+    <div class="enter-ring"></div>
+    <div class="enter-ring2"></div>
+  </div>
+  <div class="enter-text mono">LOADING CODEXVERSE OS...</div>
+</div>
+
+<!-- MAIN SITE -->
+<div id="main-site">
+
+  <!-- NAV -->
+  <nav id="nav">
+    <div class="nav-logo" onclick="scrollSec('hero')">CDX<span>//</span>OS</div>
+    <div class="nav-links">
+      <a class="nav-link active" onclick="scrollSec('hero')">HOME</a>
+      <a class="nav-link" onclick="scrollSec('about')">ABOUT</a>
+      <a class="nav-link" onclick="scrollSec('skills')">SKILLS</a>
+      <a class="nav-link" onclick="scrollSec('projects')">PROJECTS</a>
+      <a class="nav-link" onclick="scrollSec('terminal-section')">TERMINAL</a>
+      <a class="nav-link" onclick="scrollSec('contact')">CONTACT</a>
+    </div>
+    <div class="nav-right">
+      <div class="nav-status"><div class="status-dot"></div><span>ONLINE</span></div>
+      <div class="nav-clock" id="nav-clock">--:--:--</div>
+    </div>
+  </nav>
+
+  <!-- SYS PANEL -->
+  <div id="sys-panel">
+    <div class="sys-header">SYS.MONITOR</div>
+    <div class="sys-row"><span class="sys-label">CPU</span><div class="sys-bar"><div class="sys-fill cpu" id="sf-cpu" style="width:0%"></div></div><span class="sys-val" id="sv-cpu">0%</span></div>
+    <div class="sys-row"><span class="sys-label">RAM</span><div class="sys-bar"><div class="sys-fill ram" id="sf-ram" style="width:0%"></div></div><span class="sys-val" id="sv-ram">0%</span></div>
+    <div class="sys-row"><span class="sys-label">NET</span><div class="sys-bar"><div class="sys-fill net" id="sf-net" style="width:0%"></div></div><span class="sys-val" id="sv-net">0%</span></div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div id="controls">
+    <button class="ctrl-btn on" id="snd-btn" title="Toggle Sound" onclick="toggleSound()">🔊</button>
+    <button class="ctrl-btn" id="thm-btn" title="Toggle Theme" onclick="toggleTheme()">◑</button>
+  </div>
+
+  <!-- HERO -->
+  <section class="section" id="hero">
+    <div class="section-bg-grid"></div>
+    <div style="text-align:center;position:relative;z-index:2">
+      <div class="hero-eyebrow reveal" id="h-ey">// CODEXVERSE OS v3.0 — AUTHENTICATED</div>
+      <h1 class="hero-name reveal" id="h-nm" style="transition-delay:.1s">IDDRISS MOHAMMED SANI</h1>
+      <div class="hero-alias reveal" id="h-al" style="transition-delay:.2s">SHEIKH COEDEX TECH</div>
+      <p class="hero-tagline reveal" id="h-tg" style="transition-delay:.3s">
+        <span>Developer</span> · <span>Cybersecurity Enthusiast</span> · <span>AI Pioneer</span><br>
+        Building the future from code and chaos — one commit at a time.
+      </p>
+      <a class="hero-cta reveal" id="h-ct" style="transition-delay:.4s" onclick="scrollSec('about')">
+        ⟹ ENTER SYSTEM
+      </a>
+    </div>
+    <div class="hero-scroll">
+      <span>SCROLL</span>
+      <div class="chevron"></div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="section" id="about">
+    <div class="section-bg-grid" style="opacity:.03"></div>
+    <h2 class="sec-title reveal">ABOUT<span class="sub">// SYSTEM PROFILE</span></h2>
+    <div class="terminal-window reveal glass" style="transition-delay:.1s">
+      <div class="tw-header">
+        <div class="tw-dot" style="background:#ff5f56"></div>
+        <div class="tw-dot" style="background:#ffbd2e"></div>
+        <div class="tw-dot" style="background:#27c93f"></div>
+        <span class="tw-path">coedex@codexverse:~$ — profile.sh</span>
+      </div>
+      <div class="tw-body" id="about-tw">
+        <span class="tw-line tw-prompt">$ run profile --init</span>
+        <div id="about-output"></div>
+        <span class="tw-cursor" id="about-cur">█</span>
+      </div>
+    </div>
+    <div class="about-stats">
+      <div class="stat-card reveal glass" style="transition-delay:.15s"><div class="stat-num" id="sc-p">0</div><div class="stat-label">PROJECTS</div></div>
+      <div class="stat-card reveal glass" style="transition-delay:.2s"><div class="stat-num" id="sc-s" style="color:var(--purple)">0</div><div class="stat-label">SKILLS</div></div>
+      <div class="stat-card reveal glass" style="transition-delay:.25s"><div class="stat-num" id="sc-y" style="color:var(--green)">0</div><div class="stat-label">YRS EXP</div></div>
+    </div>
+  </section>
+
+  <!-- SKILLS -->
+  <section class="section" id="skills">
+    <h2 class="sec-title reveal">SKILLS.SYS<span class="sub">// CAPABILITY MATRIX</span></h2>
+    <div class="skills-grid reveal" style="transition-delay:.1s">
+      <div class="skill-card glass" onclick="openSkill('prog')">
+        <div class="skill-icon-wrap">⌨</div>
+        <div class="skill-name">PROGRAMMING</div>
+        <div class="skill-sub">Python · JS · C++ · PHP · Bash</div>
+        <div class="skill-bar-wrap"><div class="skill-bar-fill" data-pct="85"></div></div>
+        <div class="skill-pct">85% PROFICIENCY</div>
+      </div>
+      <div class="skill-card glass" onclick="openSkill('cyber')">
+        <div class="skill-icon-wrap">🛡</div>
+        <div class="skill-name">CYBERSECURITY</div>
+        <div class="skill-sub">Pentest · CTF · OSINT · Defense</div>
+        <div class="skill-bar-wrap"><div class="skill-bar-fill" data-pct="78"></div></div>
+        <div class="skill-pct">78% PROFICIENCY</div>
+      </div>
+      <div class="skill-card glass" onclick="openSkill('net')">
+        <div class="skill-icon-wrap">🌐</div>
+        <div class="skill-name">NETWORKING</div>
+        <div class="skill-sub">TCP/IP · Cisco · Wireshark · VPNs</div>
+        <div class="skill-bar-wrap"><div class="skill-bar-fill" data-pct="72"></div></div>
+        <div class="skill-pct">72% PROFICIENCY</div>
+      </div>
+      <div class="skill-card glass" onclick="openSkill('ai')">
+        <div class="skill-icon-wrap">🤖</div>
+        <div class="skill-name">AI & MACHINE LEARNING</div>
+        <div class="skill-sub">TensorFlow · LLMs · CV · NLP</div>
+        <div class="skill-bar-wrap"><div class="skill-bar-fill" data-pct="74"></div></div>
+        <div class="skill-pct">74% PROFICIENCY</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SKILL DETAIL PANEL -->
+  <div class="panel-overlay" id="skill-overlay" onclick="closeSkill()"></div>
+  <div class="detail-panel" id="skill-detail">
+    <div class="dp-header">
+      <span class="dp-tag" id="dp-tag">SKILL.INFO</span>
+      <button class="close-x" onclick="closeSkill()">✕ CLOSE</button>
+    </div>
+    <div class="dp-title" id="dp-title"></div>
+    <div class="dp-content" id="dp-content"></div>
+  </div>
+
+  <!-- PROJECTS -->
+  <section class="section" id="projects">
+    <div class="section-bg-grid" style="opacity:.03"></div>
+    <h2 class="sec-title reveal">PROJECTS.EXE<span class="sub">// ACTIVE DEPLOYMENTS</span></h2>
+    <div class="proj-grid reveal" style="transition-delay:.1s">
+      <div class="proj-card glass" onclick="openProject(0)">
+        <div class="proj-arrow">↗</div>
+        <div class="proj-id">PROJECT_001 // SYSTEM</div>
+        <div class="proj-name">cdxOS SYSTEM</div>
+        <div class="proj-desc">Custom Linux-based OS designed with a hacker-first philosophy. Terminal UI, built-in security tools, and encrypted filesystem.</div>
+        <div class="proj-tags"><span class="ptag">C</span><span class="ptag">LINUX</span><span class="ptag">BASH</span><span class="ptag">ASM</span></div>
+      </div>
+      <div class="proj-card glass" onclick="openProject(1)">
+        <div class="proj-arrow">↗</div>
+        <div class="proj-id">PROJECT_002 // FULLSTACK</div>
+        <div class="proj-name">SCHOOL MGMT SYSTEM</div>
+        <div class="proj-desc">Full-stack school management platform — student portals, grade tracking, real-time attendance, and admin dashboards.</div>
+        <div class="proj-tags"><span class="ptag">PHP</span><span class="ptag">MySQL</span><span class="ptag">JS</span><span class="ptag">Tailwind</span></div>
+      </div>
+      <div class="proj-card glass" onclick="openProject(2)">
+        <div class="proj-arrow">↗</div>
+        <div class="proj-id">PROJECT_003 // SECURITY</div>
+        <div class="proj-name">CYBERSECURITY TOOLKIT</div>
+        <div class="proj-desc">Modular offensive & defensive security suite — network scanner, vuln assessment, OSINT aggregator, and PDF report engine.</div>
+        <div class="proj-tags"><span class="ptag">Python</span><span class="ptag">Nmap</span><span class="ptag">OSINT</span><span class="ptag">Pentest</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROJECT MODAL -->
+  <div class="modal-overlay" id="proj-overlay" onclick="closeProject()"></div>
+  <div class="project-modal" id="proj-modal">
+    <div class="pm-tag" id="pm-tag">PROJECT.README</div>
+    <div class="pm-title" id="pm-title"></div>
+    <div class="pm-divider"></div>
+    <div class="pm-section"><div class="pm-label">DESCRIPTION</div><div class="pm-text" id="pm-desc"></div></div>
+    <div class="pm-section"><div class="pm-label">TECH STACK</div><div class="pm-stack" id="pm-stack"></div></div>
+    <div class="pm-section"><div class="pm-label">FEATURES</div><div class="pm-text" id="pm-feat"></div></div>
+    <div class="pm-links" id="pm-links"></div>
+    <div style="margin-top:20px;float:right"><button class="close-x" onclick="closeProject()">✕ CLOSE</button></div>
+  </div>
+
+  <!-- TERMINAL -->
+  <section id="terminal-section">
+    <div style="max-width:820px;margin:0 auto;width:100%;padding:0 0 20px">
+      <h2 class="sec-title reveal" style="margin-bottom:32px">TERMINAL.SH<span class="sub">// INTERACTIVE COMMAND LINE</span></h2>
+      <div class="term-full reveal glass" style="transition-delay:.1s">
+        <div class="term-header">
+          <div class="th-left">
+            <div class="th-dot" style="background:#ff5f56"></div>
+            <div class="th-dot" style="background:#ffbd2e"></div>
+            <div class="th-dot" style="background:#27c93f"></div>
+            <span class="th-title">coedex@codexverse:~$ — shell v2.0.77</span>
+          </div>
+          <span class="th-hint">type 'help' for commands</span>
+        </div>
+        <div class="term-body" id="tb"></div>
+        <div class="term-input-row">
+          <span class="ti-prompt">coedex@cdx:~$</span>
+          <input class="term-input" id="term-inp" placeholder="enter command..." onkeydown="termKey(event)" autocomplete="off" spellcheck="false" autocorrect="off">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section class="section" id="contact">
+    <h2 class="sec-title reveal">CONTACT.CFG<span class="sub">// OPEN CHANNELS</span></h2>
+    <div class="contact-wrap reveal" style="transition-delay:.1s">
+      <div class="form-section">
+        <div class="form-sec-label">// TRANSMIT MESSAGE</div>
+        <div class="form-group">
+          <label class="field-label">NAME_INPUT</label>
+          <input class="field-input" id="fn" placeholder="Your identifier..." type="text">
+        </div>
+        <div class="form-group">
+          <label class="field-label">EMAIL_INPUT</label>
+          <input class="field-input" id="fe" placeholder="Signal address..." type="email">
+        </div>
+        <div class="form-group">
+          <label class="field-label">MESSAGE_INPUT</label>
+          <textarea class="field-textarea" id="fm" placeholder="Encode your message..."></textarea>
+        </div>
+        <button class="send-btn" onclick="submitContact()">⟹ TRANSMIT MESSAGE</button>
+        <div class="form-status" id="fstatus"></div>
+      </div>
+      <div class="contact-info-section">
+        <div class="form-sec-label">// DIRECT CHANNELS</div>
+        <div class="ci-item glass">
+          <div class="ci-label">PHONE_SIGNAL</div>
+          <div class="ci-val">+233 530 264 438</div>
+          <div class="ci-btns"><a class="ci-btn call" href="tel:+233530264438">📞 CALL</a></div>
+        </div>
+        <div class="ci-item glass">
+          <div class="ci-label">EMAIL_RELAY</div>
+          <div class="ci-val">mohammedsaniiddriss1@gmail.com</div>
+          <div class="ci-btns"><a class="ci-btn mail" href="mailto:mohammedsaniiddriss1@gmail.com">✉ EMAIL</a></div>
+        </div>
+        <div class="ci-item glass">
+          <div class="ci-label">TELEGRAM_NODE</div>
+          <div class="ci-val">Coedex Tech</div>
+        </div>
+        <div class="ci-item glass">
+          <div class="ci-label">INSTAGRAM_FEED</div>
+          <div class="ci-val">@mohammedsaniiddriss</div>
+          <div class="ci-btns"><a class="ci-btn ig" href="https://www.instagram.com/mohammedsaniiddriss" target="_blank">📷 INSTAGRAM</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="section-bg-grid" style="opacity:.02"></div>
+    <div class="footer-logo">CODEXVERSE</div>
+    <div class="footer-tagline">// SHEIKH COEDEX TECH — BUILDING THE FUTURE FROM CODE AND CHAOS</div>
+    <div class="footer-links">
+      <span class="footer-link" onclick="scrollSec('hero')">HOME</span>
+      <span class="footer-link" onclick="scrollSec('about')">ABOUT</span>
+      <span class="footer-link" onclick="scrollSec('skills')">SKILLS</span>
+      <span class="footer-link" onclick="scrollSec('projects')">PROJECTS</span>
+      <span class="footer-link" onclick="scrollSec('contact')">CONTACT</span>
+    </div>
+    <div class="footer-copy">© 2025 IDDRISS MOHAMMED SANI. ALL SYSTEMS RESERVED.</div>
+  </footer>
+
+</div><!-- /main-site -->
+
+<!-- WHATSAPP -->
+<a id="wa-float" href="https://wa.me/233530264438?text=Hello%20Sheikh%20Coedex%20Tech%2C%20I%20visited%20your%20portfolio" target="_blank">
+  <div class="wa-tooltip">Chat on WhatsApp</div>
+  <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+</a>
+
+<!-- AI CHAT -->
+<button id="chat-fab" onclick="toggleChat()">
+  <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+</button>
+
+<div id="chat-win">
+  <div class="cw-header">
+    <div class="cw-info">
+      <div class="cw-avatar">AI</div>
+      <div><div class="cw-name">COEDEX AI</div><div class="cw-status">● ONLINE — Ready</div></div>
+    </div>
+    <button class="cw-close" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="cw-msgs" id="cw-msgs"></div>
+  <div class="cw-input-row">
+    <input class="cw-input" id="cw-inp" placeholder="Ask Coedex AI..." onkeydown="chatKey(event)" autocomplete="off">
+    <button class="cw-send" onclick="sendChat()">SEND</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// THREE.JS 3D SCENE
+// ============================================================
+const canvas = document.getElementById('three-canvas');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x010208, 1);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 2000);
+camera.position.set(0, 0, 80);
+
+// Resize handler
+window.addEventListener('resize', ()=>{
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+});
+
+// Lights
+const ambLight = new THREE.AmbientLight(0x001122, 0.5);
+scene.add(ambLight);
+const pointLight1 = new THREE.PointLight(0x00f5ff, 2, 300);
+pointLight1.position.set(50, 50, 50);
+scene.add(pointLight1);
+const pointLight2 = new THREE.PointLight(0xb347ff, 1.5, 300);
+pointLight2.position.set(-80, -30, 20);
+scene.add(pointLight2);
+const pointLight3 = new THREE.PointLight(0x00ff88, 1, 200);
+pointLight3.position.set(0, -60, 40);
+scene.add(pointLight3);
+
+// ---- PARTICLES ----
+const particleCount = 2000;
+const pGeo = new THREE.BufferGeometry();
+const pPos = new Float32Array(particleCount * 3);
+const pColors = new Float32Array(particleCount * 3);
+for(let i=0; i<particleCount; i++){
+  pPos[i*3]   = (Math.random()-0.5)*500;
+  pPos[i*3+1] = (Math.random()-0.5)*500;
+  pPos[i*3+2] = (Math.random()-0.5)*500;
+  const r = Math.random();
+  if(r<0.4){pColors[i*3]=0;pColors[i*3+1]=0.96;pColors[i*3+2]=1;}
+  else if(r<0.7){pColors[i*3]=0.7;pColors[i*3+1]=0.28;pColors[i*3+2]=1;}
+  else{pColors[i*3]=0;pColors[i*3+1]=1;pColors[i*3+2]=0.53;}
+}
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos,3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pColors,3));
+const pMat = new THREE.PointsMaterial({size:0.8,vertexColors:true,transparent:true,opacity:0.7,sizeAttenuation:true});
+const particles = new THREE.Points(pGeo,pMat);
+scene.add(particles);
+
+// ---- FLOATING GEOMETRY NODES ----
+const nodes = [];
+const nodeGeos = [
+  new THREE.OctahedronGeometry(3,0),
+  new THREE.TetrahedronGeometry(3,0),
+  new THREE.IcosahedronGeometry(2.5,0),
+  new THREE.DodecahedronGeometry(2.5,0),
+];
+const nodeColors = [0x00f5ff, 0xb347ff, 0x00ff88, 0xff8800];
+for(let i=0;i<16;i++){
+  const geo = nodeGeos[i%4];
+  const mat = new THREE.MeshPhongMaterial({
+    color: nodeColors[i%4],
+    emissive: nodeColors[i%4],
+    emissiveIntensity: 0.3,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.6,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  const angle = (i/16)*Math.PI*2;
+  const r = 60 + Math.random()*40;
+  mesh.position.set(
+    Math.cos(angle)*r,
+    (Math.random()-0.5)*80,
+    Math.sin(angle)*r - 40
+  );
+  mesh.userData = {
+    rotX: (Math.random()-0.5)*0.01,
+    rotY: (Math.random()-0.5)*0.015,
+    floatOffset: Math.random()*Math.PI*2,
+    floatSpeed: 0.3+Math.random()*0.5,
+    floatAmp: 2+Math.random()*3,
+    baseY: mesh.position.y
+  };
+  scene.add(mesh);
+  nodes.push(mesh);
+}
+
+// ---- GRID PLANE ----
+const gridHelper = new THREE.GridHelper(400, 40, 0x001a33, 0x001a33);
+gridHelper.position.y = -60;
+scene.add(gridHelper);
+
+// ---- HOLOGRAM RINGS ----
+const rings = [];
+for(let i=0;i<5;i++){
+  const rGeo = new THREE.TorusGeometry(15+i*8, 0.15, 8, 60);
+  const rMat = new THREE.MeshBasicMaterial({
+    color: i%2===0 ? 0x00f5ff : 0xb347ff,
+    transparent:true,
+    opacity:0.2-i*0.02
+  });
+  const ring = new THREE.Mesh(rGeo,rMat);
+  ring.rotation.x = Math.PI/2 + (Math.random()-0.5)*0.3;
+  ring.rotation.z = (Math.random()-0.5)*0.4;
+  ring.position.set((Math.random()-0.5)*80,(Math.random()-0.5)*40,(Math.random()-0.5)*60-20);
+  ring.userData = {rotSpeed: (Math.random()-0.5)*0.008};
+  scene.add(ring);
+  rings.push(ring);
+}
+
+// Mouse tracking
+let mouse = {x:0, y:0, tx:0, ty:0};
+document.addEventListener('mousemove', e=>{
+  mouse.tx = (e.clientX/window.innerWidth - 0.5)*2;
+  mouse.ty = (e.clientY/window.innerHeight - 0.5)*2;
+});
+
+// Camera scroll
+let scrollFrac = 0;
+window.addEventListener('scroll',()=>{
+  scrollFrac = window.scrollY / (document.body.scrollHeight - window.innerHeight);
+});
+
+// 3D ANIMATION LOOP
+let clock3 = {t:0};
+function animate3D(){
+  requestAnimationFrame(animate3D);
+  clock3.t += 0.01;
+  const t = clock3.t;
+
+  // Smooth mouse follow
+  mouse.x += (mouse.tx - mouse.x)*0.04;
+  mouse.y += (mouse.ty - mouse.y)*0.04;
+
+  // Camera cinematic movement
+  camera.position.x = mouse.x * 15 + Math.sin(t*0.2)*5;
+  camera.position.y = -mouse.y * 8 + Math.cos(t*0.15)*3 - scrollFrac*60;
+  camera.position.z = 80 + Math.sin(t*0.1)*10;
+  camera.lookAt(0, -scrollFrac*40, 0);
+
+  // Particles rotate
+  particles.rotation.y = t*0.02;
+  particles.rotation.x = t*0.005;
+
+  // Nodes float + rotate
+  nodes.forEach(n=>{
+    n.rotation.x += n.userData.rotX;
+    n.rotation.y += n.userData.rotY;
+    n.position.y = n.userData.baseY + Math.sin(t*n.userData.floatSpeed + n.userData.floatOffset)*n.userData.floatAmp;
+  });
+
+  // Rings rotate
+  rings.forEach(r=>{
+    r.rotation.y += r.userData.rotSpeed;
+    r.rotation.x += r.userData.rotSpeed*0.5;
+  });
+
+  // Pulsing lights
+  pointLight1.intensity = 1.5 + Math.sin(t*1.2)*0.8;
+  pointLight2.intensity = 1.2 + Math.cos(t*0.9)*0.6;
+
+  renderer.render(scene, camera);
+}
+animate3D();
+
+// ============================================================
+// GSAP CINEMATIC INTRO
+// ============================================================
+const bootLines = [
+  {id:'bl-0', text:'> CODEXVERSE INIT SEQUENCE STARTED...', delay:200},
+  {id:'bl-1', text:'> Kernel v3.0.77 loading...           [OK]', delay:600},
+  {id:'bl-2', text:'> Loading security modules...         [OK]', delay:1000},
+  {id:'bl-3', text:'> Initializing neural interface...    [OK]', delay:1400},
+  {id:'bl-4', text:'> Scanning environment...             [OK]', delay:1800},
+  {id:'bl-5', text:'> Authenticating user...              [OK]', delay:2200},
+  {id:'bl-6', text:'> Decrypting identity matrix...       [OK]', delay:2700},
+  {id:'bl-7', text:'', delay:3100},
+  {id:'bl-8', text:'> IDENTITY CONFIRMED. WELCOME.', delay:3200},
+];
+
+const tl = gsap.timeline({onComplete: showIntroTitle});
+
+// Fade in boot text block
+tl.to('#boot-text',{opacity:1, duration:0.5, delay:0.3});
+
+// Type each boot line
+bootLines.forEach((line,i)=>{
+  setTimeout(()=>{
+    typeText(line.id, line.text, 18);
+  }, line.delay);
+});
+
+function typeText(id, text, speed){
+  const el = document.getElementById(id);
+  if(!el) return;
+  let i=0;
+  const int = setInterval(()=>{
+    el.textContent = text.slice(0,i);
+    i++;
+    if(i>text.length) clearInterval(int);
+  }, speed);
+}
+
+function showIntroTitle(){
+  setTimeout(()=>{
+    gsap.to('#boot-text',{opacity:0,y:-20,duration:0.8});
+    gsap.to('#intro-title',{opacity:1,duration:1.2,ease:'power2.out',delay:0.5});
+    // Camera rush effect in Three.js
+    gsap.to(camera.position, {z:30, duration:1.5, ease:'power3.in', delay:0.3,
+      onComplete: ()=>{
+        gsap.to(camera.position, {z:80, duration:1.2, ease:'power2.out'});
+      }
+    });
+    // Auto enter after 2.5s
+    setTimeout(()=>{
+      startEnterTransition();
+    }, 3500);
+  }, 500);
+}
+
+function startEnterTransition(){
+  // Fade out intro title
+  gsap.to('#intro-title',{opacity:0,scale:1.1,duration:0.8});
+  // Reveal flash
+  gsap.to('#reveal-screen',{opacity:1,duration:0.15,delay:0.6,
+    onComplete:()=>{
+      gsap.to('#intro',{opacity:0,duration:0.4,delay:0.1,
+        onComplete:()=>{ document.getElementById('intro').style.display='none'; }
+      });
+      gsap.to('#reveal-screen',{opacity:0,duration:0.3,delay:0.2});
+      // Enter overlay
+      const eo = document.getElementById('enter-overlay');
+      eo.style.pointerEvents='all';
+      gsap.to(eo,{opacity:1,duration:0.4,delay:0.3});
+      setTimeout(()=>{
+        gsap.to(eo,{opacity:0,duration:0.6,delay:0.8,
+          onComplete:()=>{ eo.style.display='none'; showMainSite(); }
+        });
+      }, 1600);
+    }
+  });
+}
+
+function showMainSite(){
+  const site = document.getElementById('main-site');
+  site.classList.add('active');
+  gsap.to(site,{opacity:1,duration:1,ease:'power2.out'});
+  // Reveal hero elements
+  setTimeout(()=>{
+    document.querySelectorAll('.reveal').forEach(el=>el.classList.add('visible'));
+    initObservers();
+    initTerminal();
+  }, 300);
+}
+
+function skipIntro(){
+  gsap.killTweensOf('#boot-text');
+  gsap.killTweensOf('#intro-title');
+  startEnterTransition();
+}
+
+// ============================================================
+// SCROLL REVEAL
+// ============================================================
+function initObservers(){
+  const obs = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){ e.target.classList.add('visible'); }
+    });
+  },{threshold:0.12});
+  document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+  // Skill bars
+  const sbObs = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){
+        e.target.querySelectorAll('.skill-bar-fill').forEach(bar=>{
+          setTimeout(()=>{ bar.style.width = bar.dataset.pct+'%'; },200);
+        });
+      }
+    });
+  },{threshold:0.2});
+  document.querySelectorAll('.skills-grid').forEach(el=>sbObs.observe(el));
+
+  // Count-up
+  const cuObs = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){
+        countUp('sc-p',15,'+'); countUp('sc-s',22,'+'); countUp('sc-y',3,'+');
+        cuObs.unobserve(e.target);
+      }
+    });
+  },{threshold:0.3});
+  const statsEl = document.querySelector('.about-stats');
+  if(statsEl) cuObs.observe(statsEl);
+
+  // About terminal
+  const atObs = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){ startAboutTerminal(); atObs.unobserve(e.target); }
+    });
+  },{threshold:0.3});
+  const atEl = document.getElementById('about-tw');
+  if(atEl) atObs.observe(atEl);
+}
+
+// ============================================================
+// COUNT UP
+// ============================================================
+function countUp(id,target,suffix=''){
+  const el=document.getElementById(id);
+  if(!el)return;
+  let cur=0;
+  const step=Math.ceil(target/50);
+  const iv=setInterval(()=>{
+    cur=Math.min(cur+step,target);
+    el.textContent=cur+suffix;
+    if(cur>=target)clearInterval(iv);
+  },40);
+}
+
+// ============================================================
+// ABOUT TERMINAL TYPING
+// ============================================================
+const aboutScript = [
+  {text:'Initializing profile...', cls:'tw-out', delay:0},
+  {text:'', cls:'', delay:500},
+  {text:'> NAME      : Iddriss Mohammed Sani', cls:'tw-out', delay:700},
+  {text:'> ALIAS     : Sheikh Coedex Tech', cls:'tw-info', delay:1100},
+  {text:'> ROLE      : Developer | Cybersecurity Enthusiast', cls:'tw-out', delay:1500},
+  {text:'> STACK     : Python · JS · C++ · PHP · Bash · React', cls:'tw-out', delay:1900},
+  {text:'> MISSION   : Become a Tech God', cls:'tw-hi', delay:2300},
+  {text:'> LOCATION  : Ghana 🇬🇭', cls:'tw-out', delay:2700},
+  {text:'> STATUS    : ONLINE // BUILDING', cls:'tw-info', delay:3100},
+  {text:'', cls:'', delay:3400},
+  {text:'Profile authenticated. Welcome to CODEXVERSE.', cls:'tw-out', delay:3500},
+];
+let aboutStarted = false;
+function startAboutTerminal(){
+  if(aboutStarted) return;
+  aboutStarted = true;
+  const out = document.getElementById('about-output');
+  const cur = document.getElementById('about-cur');
+  aboutScript.forEach(line=>{
+    setTimeout(()=>{
+      const d=document.createElement('span');
+      d.className='tw-line '+(line.cls||'');
+      d.textContent=line.text;
+      out.appendChild(d);
+      out.parentElement.scrollTop=9999;
+    }, line.delay);
+  });
+  setTimeout(()=>{ if(cur) cur.style.display='none'; },3800);
+}
+
+// ============================================================
+// SKILL DETAIL
+// ============================================================
+const skillInfo = {
+  prog:{tag:'PROGRAMMING',title:'PROGRAMMING',content:`Languages:  Python, JavaScript, PHP, C++, Bash, Assembly
+Frameworks: React, Node.js, Express, Laravel, FastAPI
+Tools:      Git, Docker, VS Code, Vim, Linux
+Databases:  MySQL, PostgreSQL, MongoDB, Redis
+Specialty:  System Design, Full-Stack Development
+Projects:   cdxOS, School Management System`},
+  cyber:{tag:'CYBERSECURITY',title:'CYBERSECURITY',content:`Disciplines: Penetration Testing, CTF, OSINT, Malware Analysis
+Tools:       Metasploit, Nmap, Burp Suite, Wireshark, Aircrack
+Areas:       Web App Security, Network Pentesting, Forensics
+Concepts:    Exploit Development, Social Engineering, OPSEC
+Certs Path:  CEH → OSCP → CISSP
+Achievements: Multiple CTF wins, Bug bounty submissions`},
+  net:{tag:'NETWORKING',title:'NETWORKING',content:`Protocols:  TCP/IP, UDP, DNS, HTTP/S, SSH, FTP, SMTP
+Hardware:   Cisco Routers, Managed Switches, Firewalls
+Tools:      Wireshark, Nmap, Netcat, Traceroute, tcpdump
+Concepts:   Subnetting, VLANs, NAT, VPN, BGP, OSPF
+Security:   IDS/IPS, Firewall Rules, Network Hardening
+Experience: Designing & managing secure network infra`},
+  ai:{tag:'ARTIFICIAL INTELLIGENCE',title:'AI & MACHINE LEARNING',content:`Libraries:  TensorFlow, PyTorch, Scikit-learn, OpenCV
+Fields:     NLP, Computer Vision, Reinforcement Learning
+LLMs:       Prompt Engineering, Fine-tuning, RAG Systems
+Projects:   AI chatbots, Image classifiers, Anomaly detectors
+Tools:      Jupyter, Colab, HuggingFace, LangChain
+Goal:       AGI-aligned system design and deployment`},
+};
+function openSkill(key){
+  const d=skillInfo[key];
+  document.getElementById('dp-tag').textContent=d.tag;
+  document.getElementById('dp-title').textContent=d.title;
+  document.getElementById('dp-content').textContent=d.content;
+  document.getElementById('skill-detail').classList.add('open');
+  document.getElementById('skill-overlay').classList.add('open');
+}
+function closeSkill(){
+  document.getElementById('skill-detail').classList.remove('open');
+  document.getElementById('skill-overlay').classList.remove('open');
+}
+
+// ============================================================
+// PROJECTS
+// ============================================================
+const projectData = [
+  {
+    tag:'PROJECT_001 // OS & SYSTEMS',
+    title:'cdxOS SYSTEM',
+    desc:`A custom Linux-based operating system designed with a hacker-first philosophy. Built from the ground up with a focus on security, performance, and terminal-first UX. Features a custom init system, encrypted filesystem, and a unique holographic-themed terminal interface.`,
+    stack:['C','Assembly','Bash','Python','Linux Kernel','GRUB','SystemD'],
+    feat:`— Custom bootloader with splash screen animation
+— Built-in security toolkit (scanner, firewall, OSINT)
+— Encrypted home directory by default
+— Terminal UI with matrix-style visual mode
+— Package manager: cdxpkg`,
+    links:[{label:'VIEW CODE',url:'https://github.com'},{label:'LIVE DEMO',url:'#'}]
+  },
+  {
+    tag:'PROJECT_002 // FULLSTACK WEB',
+    title:'SCHOOL MANAGEMENT SYSTEM',
+    desc:`A comprehensive, full-stack school management platform with role-based access for students, teachers, and administrators. Real-time grade tracking, automated attendance, and an analytics dashboard with visual reports for school performance metrics.`,
+    stack:['PHP','MySQL','JavaScript','Tailwind CSS','Chart.js','AJAX','REST API'],
+    feat:`— Multi-role authentication (Admin / Teacher / Student)
+— Real-time attendance with QR code check-in
+— Automated report card generation (PDF export)
+— Live notifications and announcement board
+— Analytics dashboard with performance graphs`,
+    links:[{label:'VIEW CODE',url:'https://github.com'},{label:'LIVE DEMO',url:'#'}]
+  },
+  {
+    tag:'PROJECT_003 // CYBERSECURITY',
+    title:'CYBERSECURITY TOOLKIT',
+    desc:`A modular, offensive & defensive cybersecurity toolkit designed for penetration testers and security researchers. Combines network reconnaissance, vulnerability assessment, OSINT data aggregation, and automated PDF report generation into a single unified framework.`,
+    stack:['Python','Nmap','Shodan API','BeautifulSoup','FPDF','Requests','Paramiko'],
+    feat:`— Network scanner with OS fingerprinting
+— Vulnerability assessment engine (CVE lookup)
+— OSINT aggregator (emails, subdomains, metadata)
+— Password auditing module (dict + brute-force)
+— Auto-generate professional pentest PDF reports`,
+    links:[{label:'VIEW CODE',url:'https://github.com'},{label:'DOCS',url:'#'}]
+  }
+];
+function openProject(i){
+  const p=projectData[i];
+  document.getElementById('pm-tag').textContent=p.tag;
+  document.getElementById('pm-title').textContent=p.title;
+  document.getElementById('pm-desc').textContent=p.desc;
+  document.getElementById('pm-feat').textContent=p.feat;
+  const stEl=document.getElementById('pm-stack');
+  stEl.innerHTML='';
+  p.stack.forEach(s=>{const sp=document.createElement('span');sp.className='pm-tech';sp.textContent=s;stEl.appendChild(sp);});
+  const lkEl=document.getElementById('pm-links');
+  lkEl.innerHTML='';
+  p.links.forEach((l,li)=>{const a=document.createElement('a');a.className='pm-link'+(li>0?' sec':'');a.textContent=l.label;a.href=l.url;a.target='_blank';lkEl.appendChild(a);});
+  document.getElementById('proj-modal').classList.add('open');
+  document.getElementById('proj-overlay').classList.add('open');
+}
+function closeProject(){
+  document.getElementById('proj-modal').classList.remove('open');
+  document.getElementById('proj-overlay').classList.remove('open');
+}
+
+// ============================================================
+// TERMINAL
+// ============================================================
+const termCmds = {
+  help: ()=>`<div style="color:rgba(0,245,255,.7);margin:4px 0">CODEXVERSE TERMINAL v2.0 — Available commands:
+<span style="color:rgba(0,245,255,.3)">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</span>
+  <span style="color:var(--cyan)">help</span>        → show this help menu
+  <span style="color:var(--cyan)">about</span>       → display profile information
+  <span style="color:var(--cyan)">skills</span>      → list all skills & proficiency
+  <span style="color:var(--cyan)">projects</span>    → list active deployments
+  <span style="color:var(--cyan)">contact</span>     → show contact details
+  <span style="color:var(--cyan)">socials</span>     → show social network nodes
+  <span style="color:var(--cyan)">whoami</span>      → identify current operator
+  <span style="color:var(--cyan)">clear</span>       → clear terminal output
+<span style="color:rgba(0,245,255,.3)">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</span></div>`,
+  about: ()=>`<div style="color:var(--green);margin:4px 0">
+NAME     : <span style="color:var(--cyan)">Iddriss Mohammed Sani</span>
+ALIAS    : <span style="color:var(--purple)">Sheikh Coedex Tech</span>
+ROLE     : Developer | Cybersecurity Enthusiast
+STACK    : Python · JS · C++ · PHP · Bash
+MISSION  : <span style="color:var(--orange)">Become a Tech God</span>
+LOCATION : Ghana 🇬🇭
+STATUS   : <span style="color:var(--green)">ONLINE // BUILDING</span></div>`,
+  skills: ()=>`<div style="color:var(--green);margin:4px 0">
+SKILL MATRIX:
+  <span style="color:var(--cyan)">[████████░░] 85%</span>  Programming   (Python, JS, C++, PHP)
+  <span style="color:var(--cyan)">[███████░░░] 78%</span>  Cybersecurity (Pentest, CTF, OSINT)
+  <span style="color:var(--cyan)">[███████░░░] 72%</span>  Networking    (TCP/IP, Cisco, Wireshark)
+  <span style="color:var(--cyan)">[███████░░░] 74%</span>  AI/ML         (TensorFlow, LLMs, NLP)</div>`,
+  projects: ()=>`<div style="color:var(--green);margin:4px 0">
+ACTIVE DEPLOYMENTS:
+  001 → <span style="color:var(--cyan)">cdxOS System</span>           — Custom Linux OS
+  002 → <span style="color:var(--cyan)">School Mgmt System</span>     — Full-stack web platform
+  003 → <span style="color:var(--cyan)">Cybersecurity Toolkit</span>  — Security suite</div>`,
+  contact: ()=>`<div style="color:var(--green);margin:4px 0">
+CONTACT PROTOCOLS:
+  PHONE    : <span style="color:var(--cyan)">+233 530 264 438</span>
+  EMAIL    : <span style="color:var(--cyan)">mohammedsaniiddriss1@gmail.com</span>
+  WHATSAPP : <span style="color:var(--green)">wa.me/233530264438</span></div>`,
+  socials: ()=>`<div style="color:var(--green);margin:4px 0">
+SOCIAL NETWORK NODES:
+  TELEGRAM  : <span style="color:var(--cyan)">Coedex Tech</span>
+  INSTAGRAM : <span style="color:var(--purple)">@mohammedsaniiddriss</span>
+  GITHUB    : <span style="color:var(--cyan)">github.com/coedex-tech</span></div>`,
+  whoami: ()=>`<div style="color:var(--purple);margin:4px 0">
+  root@codexverse — Sheikh Coedex Tech
+  UID=0(root) GID=0(root) groups=0(root),1(tech-god)
+  Last login: ${new Date().toLocaleString()}</div>`,
+  clear: ()=>{ document.getElementById('tb').innerHTML=''; return null; }
+};
+
+let termHistory = [];
+let histIdx = -1;
+
+function initTerminal(){
+  const tb = document.getElementById('tb');
+  const welcome = `<div style="color:rgba(0,245,255,.6);margin-bottom:8px">CODEXVERSE OS v3.0 — Sheikh Coedex Tech
+Type <span style="color:var(--cyan)">'help'</span> to see available commands.
+<span style="color:rgba(0,245,255,.3)">─────────────────────────────────────────</span></div>`;
+  tb.innerHTML = welcome;
+}
+
+function termKey(e){
+  const inp = document.getElementById('term-inp');
+  if(e.key==='Enter'){
+    const cmd = inp.value.trim().toLowerCase();
+    inp.value='';
+    if(!cmd) return;
+    termHistory.unshift(cmd);
+    histIdx=-1;
+    execCommand(cmd);
+  } else if(e.key==='ArrowUp'){
+    histIdx = Math.min(histIdx+1, termHistory.length-1);
+    inp.value = termHistory[histIdx]||'';
+    e.preventDefault();
+  } else if(e.key==='ArrowDown'){
+    histIdx = Math.max(histIdx-1,-1);
+    inp.value = histIdx>=0 ? termHistory[histIdx] : '';
+  }
+}
+
+function execCommand(cmd){
+  const tb = document.getElementById('tb');
+  const cmdRow = document.createElement('div');
+  cmdRow.className='tb-line';
+  cmdRow.innerHTML=`<span class="tb-prompt">coedex@cdx:~$</span> <span class="tb-cmd">${escHtml(cmd)}</span>`;
+  tb.appendChild(cmdRow);
+  if(termCmds[cmd]){
+    const out = termCmds[cmd]();
+    if(out!==null){
+      const outEl = document.createElement('div');
+      outEl.innerHTML=out;
+      tb.appendChild(outEl);
+    }
+  } else {
+    const errEl = document.createElement('div');
+    errEl.innerHTML=`<span class="tb-err">bash: ${escHtml(cmd)}: command not found. Type 'help' for available commands.</span>`;
+    tb.appendChild(errEl);
+  }
+  const spacer = document.createElement('div');
+  spacer.style.height='4px';
+  tb.appendChild(spacer);
+  tb.scrollTop=tb.scrollHeight;
+}
+
+function escHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ============================================================
+// CONTACT FORM
+// ============================================================
+function submitContact(){
+  const n=document.getElementById('fn').value.trim();
+  const e=document.getElementById('fe').value.trim();
+  const m=document.getElementById('fm').value.trim();
+  const st=document.getElementById('fstatus');
+  if(!n||!e||!m){ st.style.color='var(--red)'; st.textContent='// ERROR: All fields required.'; return; }
+  if(!/\S+@\S+\.\S+/.test(e)){ st.style.color='var(--red)'; st.textContent='// ERROR: Invalid email address.'; return; }
+  st.style.color='var(--cyan)'; st.textContent='// Encrypting transmission...';
+  setTimeout(()=>{
+    st.style.color='var(--green)'; st.textContent='// Message transmitted. Sheikh will respond shortly.';
+    document.getElementById('fn').value='';
+    document.getElementById('fe').value='';
+    document.getElementById('fm').value='';
+  },1800);
+}
+
+// ============================================================
+// AI CHATBOT
+// ============================================================
+let chatIsOpen=false;
+const aiKnowledge={
+  greet:['Hello! I\'m Coedex AI, Sheikh Coedex Tech\'s assistant. Ask me about his skills, projects, or how to contact him!'],
+  skills:['Sheikh specializes in: Programming (Python, JS, C++, PHP — 85%), Cybersecurity (Pentest, CTF, OSINT — 78%), Networking (TCP/IP, Cisco, Wireshark — 72%), and AI/ML (TensorFlow, LLMs, NLP — 74%).'],
+  projects:['Sheikh has 3 active projects: (1) cdxOS — a custom Linux OS. (2) School Management System — full-stack PHP/MySQL platform. (3) Cybersecurity Toolkit — Python-based security suite with OSINT & scanning tools.'],
+  contact:['You can reach Sheikh via: 📞 +233530264438 | ✉ mohammedsaniiddriss1@gmail.com | 💬 WhatsApp: wa.me/233530264438'],
+  social:['Find Sheikh on: Instagram @mohammedsaniiddriss | Telegram: Coedex Tech'],
+  hire:['Sheikh is open to freelance projects, collaborations, and tech opportunities! Email: mohammedsaniiddriss1@gmail.com or reach on WhatsApp: +233530264438'],
+  mission:['Sheikh\'s mission is to Become a Tech God — building systems, breaking security, and advancing AI. He\'s based in Ghana and working on becoming a full-scale tech pioneer.'],
+  default:['I can answer questions about Sheikh\'s skills, projects, contact info, or mission. What would you like to know?','Try asking: "What are your skills?" or "Tell me about your projects"']
+};
+function getBotReply(msg){
+  const m=msg.toLowerCase();
+  if(m.match(/hi|hello|hey|sup|yo/)) return aiKnowledge.greet[0];
+  if(m.match(/skill|code|program|python|js|language|stack/)) return aiKnowledge.skills[0];
+  if(m.match(/project|build|made|work|cdx|school|cyber/)) return aiKnowledge.projects[0];
+  if(m.match(/contact|phone|email|reach|call|message/)) return aiKnowledge.contact[0];
+  if(m.match(/social|instagram|telegram|twitter/)) return aiKnowledge.social[0];
+  if(m.match(/hire|freelance|collab|job|opportunity|work with/)) return aiKnowledge.hire[0];
+  if(m.match(/mission|goal|why|purpose/)) return aiKnowledge.mission[0];
+  return aiKnowledge.default[Math.floor(Math.random()*aiKnowledge.default.length)];
+}
+function toggleChat(){
+  chatIsOpen=!chatIsOpen;
+  const win=document.getElementById('chat-win');
+  if(chatIsOpen){
+    win.classList.add('open');
+    if(!document.getElementById('cw-msgs').childElementCount){
+      addBotMsg('Hello! I\'m Coedex AI 🤖 — Sheikh Coedex Tech\'s virtual assistant. How can I assist you today?');
+    }
+    setTimeout(()=>document.getElementById('cw-inp').focus(),100);
+  } else {
+    win.classList.remove('open');
+  }
+}
+function addBotMsg(text){
+  const msgs=document.getElementById('cw-msgs');
+  const d=document.createElement('div');
+  d.className='chat-bubble-msg bot';d.textContent=text;
+  msgs.appendChild(d);msgs.scrollTop=9999;
+}
+function addUserMsg(text){
+  const msgs=document.getElementById('cw-msgs');
+  const d=document.createElement('div');
+  d.className='chat-bubble-msg user';d.textContent=text;
+  msgs.appendChild(d);msgs.scrollTop=9999;
+}
+function showTyping(){
+  const msgs=document.getElementById('cw-msgs');
+  const d=document.createElement('div');
+  d.className='typing-indicator';d.id='typing-ind';
+  d.innerHTML='<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+  msgs.appendChild(d);msgs.scrollTop=9999;
+}
+function hideTyping(){ const t=document.getElementById('typing-ind');if(t)t.remove(); }
+function sendChat(){
+  const inp=document.getElementById('cw-inp');
+  const msg=inp.value.trim();if(!msg)return;
+  inp.value='';
+  addUserMsg(msg);
+  showTyping();
+  setTimeout(()=>{hideTyping();addBotMsg(getBotReply(msg));},700+Math.random()*500);
+}
+function chatKey(e){if(e.key==='Enter')sendChat();}
+
+// ============================================================
+// SCROLL UTILITY
+// ============================================================
+function scrollSec(id){
+  const el=document.getElementById(id);
+  if(el)el.scrollIntoView({behavior:'smooth'});
+  // Update active nav
+  document.querySelectorAll('.nav-link').forEach(a=>a.classList.remove('active'));
+  const secs=['hero','about','skills','projects','terminal-section','contact'];
+  const idx=secs.indexOf(id);
+  const links=document.querySelectorAll('.nav-link');
+  if(links[idx])links[idx].classList.add('active');
+}
+
+// Active nav on scroll
+const secIds=['hero','about','skills','projects','terminal-section','contact'];
+window.addEventListener('scroll',()=>{
+  let found=false;
+  for(let i=secIds.length-1;i>=0;i--){
+    const el=document.getElementById(secIds[i]);
+    if(el&&el.getBoundingClientRect().top<=120){
+      document.querySelectorAll('.nav-link').forEach(a=>a.classList.remove('active'));
+      const links=document.querySelectorAll('.nav-link');
+      if(links[i])links[i].classList.add('active');
+      found=true;break;
+    }
+  }
+});
+
+// ============================================================
+// CUSTOM CURSOR
+// ============================================================
+document.addEventListener('mousemove',e=>{
+  document.getElementById('cursor').style.left=e.clientX+'px';
+  document.getElementById('cursor').style.top=e.clientY+'px';
+  setTimeout(()=>{
+    document.getElementById('cursor-trail').style.left=e.clientX+'px';
+    document.getElementById('cursor-trail').style.top=e.clientY+'px';
+  },80);
+});
+
+// ============================================================
+// SYSTEM STATS
+// ============================================================
+function updateStats(){
+  const cpu=38+Math.random()*35;
+  const ram=52+Math.random()*22;
+  const net=15+Math.random()*70;
+  document.getElementById('sf-cpu').style.width=cpu+'%';
+  document.getElementById('sv-cpu').textContent=Math.round(cpu)+'%';
+  document.getElementById('sf-ram').style.width=ram+'%';
+  document.getElementById('sv-ram').textContent=Math.round(ram)+'%';
+  document.getElementById('sf-net').style.width=net+'%';
+  document.getElementById('sv-net').textContent=Math.round(net)+'%';
+}
+setInterval(updateStats,2200);
+updateStats();
+
+// ============================================================
+// CLOCK
+// ============================================================
+function updateClock(){
+  document.getElementById('nav-clock').textContent=new Date().toTimeString().slice(0,8);
+}
+setInterval(updateClock,1000);updateClock();
+
+// ============================================================
+// SOUND + THEME TOGGLES
+// ============================================================
+let soundOn=false;
+function toggleSound(){
+  soundOn=!soundOn;
+  const btn=document.getElementById('snd-btn');
+  btn.textContent=soundOn?'🔊':'🔇';
+  btn.classList.toggle('on',soundOn);
+}
+let altTheme=false;
+function toggleTheme(){
+  altTheme=!altTheme;
+  document.documentElement.style.setProperty('--bg', altTheme?'#020810':'#010208');
+  document.documentElement.style.setProperty('--bg2', altTheme?'#030d1a':'#020510');
+  document.getElementById('thm-btn').classList.toggle('on',altTheme);
+}
+</script>
+</body>
+</html>
